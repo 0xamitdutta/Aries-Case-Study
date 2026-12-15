@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f2ec">
+  <meta name="description" content="A calm, clear desk for following the news. Search live coverage, get AI summaries and sentiment, and keep your own briefing.">
+  <title>Signal Desk — News, with perspective</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Signal Desk home">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>signal<span class="brand-dot">.</span></span>
+      <span class="brand-divider"></span>
+      <span class="brand-caption">DESK</span>
+    </a>
+    <nav class="topnav" aria-label="Main navigation">
+      <a class="nav-link is-active" href="#latest">Explore</a>
+      <a class="nav-link" href="#saved">My briefing <span id="saved-count" class="nav-count">0</span></a>
+    </nav>
+    <button class="mobile-saved" id="mobile-saved" type="button" aria-label="Jump to saved briefing">Saved <span id="mobile-saved-count">0</span></button>
+  </header>
+
+  <section class="breaking-bar" aria-label="Latest headlines">
+    <div class="breaking-inner wrap">
+      <span class="breaking-label"><span class="breaking-pulse"></span> JUST IN</span>
+      <div id="ticker-items" class="ticker-items"><span class="ticker-placeholder">Updating the wire…</span></div>
+      <button id="ticker-toggle" class="ticker-toggle" type="button" aria-label="Pause headline ticker" aria-pressed="false"><span aria-hidden="true">Ⅱ</span></button>
+    </div>
+  </section>
+
+  <main>
+    <section class="intro wrap">
+      <div class="intro-copy">
+        <div class="eyebrow"><span class="eyebrow-line"></span><span id="today-label">YOUR DAILY PERSPECTIVE</span></div>
+        <h1>Stay close to<br>the <em>signal.</em></h1>
+        <p class="intro-text">A clearer read on the stories shaping today.<br>Find the coverage. Keep the context.</p>
+      </div>
+      <div class="intro-aside" aria-label="About the news feed">
+        <span class="edition-stamp">THE DAILY EDITION<br><strong><span id="edition-number">15 DEC</span></strong></span>
+        <p>Coverage worth your attention.<br><span>Context worth keeping.</span></p>
+        <span class="aside-index">UPDATED WITH EACH SEARCH</span>
+      </div>
+      <div class="intro-number" aria-hidden="true">01</div>
+    </section>
+
+    <section class="search-section wrap" aria-label="Search recent news">
+      <form id="search-form" class="search-form">
+        <label class="sr-only" for="search-input">Search recent news</label>
+        <span class="search-icon" aria-hidden="true"></span>
+        <input id="search-input" type="search" maxlength="200" placeholder="Search a topic, company or person…" autocomplete="off" value="">
+        <button id="search-submit" class="search-button" type="submit"><span>Find stories</span><span aria-hidden="true">↗</span></button>
+      </form>
+      <div class="topic-row" role="group" aria-label="Browse headlines by topic">
+        <span class="topic-label">IN THE NEWS</span>
+        <button type="button" class="topic-chip" data-query="">General</button>
+        <button type="button" class="topic-chip" data-query="Artificial intelligence">AI &amp; tech</button>
+        <button type="button" class="topic-chip" data-query="Climate">Climate</button>
+        <button type="button" class="topic-chip" data-query="Global markets">Markets</button>
+        <button type="button" class="topic-chip" data-query="World news">World</button>
+        <button type="button" class="topic-chip" data-query="Science">Science</button>
+        <span class="search-source">GNEWS COVERAGE <span>·</span> ENGLISH / UK</span>
+      </div>
+    </section>
+
+    <section class="desk wrap" id="latest">
+      <div class="feed-column">
+        <div class="section-heading">
+          <div><div class="eyebrow"><span class="eyebrow-line"></span><span>THE WIRE</span></div><h2>Latest coverage<span class="heading-period">.</span></h2></div>
+          <div class="feed-meta"><span id="feed-count">Gathering stories</span><span class="live-dot"></span></div>
+        </div>
+        <div id="feed-error" class="notice notice-error" hidden></div>
+        <div id="story-list" class="story-grid" aria-live="polite" aria-busy="true"></div>
+        <div id="empty-stories" class="empty-state" hidden>
+          <span class="empty-glyph" aria-hidden="true">⌕</span>
+          <h3 id="empty-title">No stories in this search.</h3>
+          <p id="empty-description">Try a broader phrase or browse general news.</p>
+          <button id="empty-action" class="empty-action" type="button">Browse general news <span aria-hidden="true">↗</span></button>
+        </div>
+        <div class="feed-footnote"><span class="footnote-star">✳</span><span>Stories supplied by GNews. Images and links belong to their publishers. The general feed keeps all results, with obvious listicles ranked lower.</span></div>
+      </div>
+
+      <aside class="saved-column" id="saved">
+        <div class="saved-heading">
+          <div class="eyebrow"><span class="eyebrow-line"></span><span>YOUR READING ROOM</span></div>
+          <h2>My briefing<span class="heading-period">.</span></h2>
+          <p>Stories you’ve paused on, with a little more context.</p>
+        </div>
+        <div class="saved-rule"><span>RECENTLY ANALYSED</span><span id="saved-total">00</span></div>
+        <div id="saved-list" class="saved-list" aria-live="polite" tabindex="-1"></div>
+        <div class="saved-actions">
+          <button id="load-more-analyses" class="saved-action" type="button" hidden>Load older analyses</button>
+          <button id="clear-briefing" class="saved-action clear-briefing" type="button" hidden>Clear briefing</button>
+        </div>
+        <div id="saved-empty" class="saved-empty">
+          <div class="bookmark-art" aria-hidden="true"><span>+</span></div>
+          <p>Your briefing is still open.</p><span>Analyse a story to add its summary and sentiment here.</span>
+        </div>
+        <div class="saved-footer"><span class="saved-footer-icon">◌</span><span>Saved on this device</span></div>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="page-footer wrap"><a class="footer-brand" href="/">signal<span>.</span></a><span>FOLLOW THE STORY. KEEP YOUR PERSPECTIVE.</span><span class="footer-right">BUILT FOR A MORE THOUGHTFUL READ&nbsp; ↗</span></footer>
+
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+  <aside id="analysis-drawer" class="analysis-drawer" aria-labelledby="drawer-title" aria-modal="true" role="dialog" aria-hidden="true" inert>
+    <div class="drawer-topline"><span><span class="drawer-spark">✳</span> SIGNAL ANALYSIS</span><button id="drawer-close" class="drawer-close" type="button" aria-label="Close analysis">×</button></div>
+    <div id="drawer-content" class="drawer-content"></div>
+  </aside>
+
+  <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <div class="confirm-card">
+      <p id="confirm-eyebrow" class="confirm-eyebrow">YOUR READING ROOM</p>
+      <h2 id="confirm-title" class="confirm-title">Delete this analysis?</h2>
+      <p id="confirm-message" class="confirm-message"></p>
+      <div class="confirm-actions">
+        <button id="confirm-cancel" class="confirm-cancel" type="button">Keep it</button>
+        <button id="confirm-accept" class="confirm-accept" type="button">Delete analysis</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

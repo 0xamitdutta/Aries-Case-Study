@@ -1,0 +1,270 @@
+openapi: 3.1.0
+info:
+  title: Signal Desk API
+  version: 1.0.0
+  description: REST endpoints for news discovery and saved story analyses.
+servers:
+  - url: http://127.0.0.1:8000
+paths:
+  /api/health:
+    get:
+      summary: Read application and provider configuration status
+      responses:
+        '200':
+          description: Service status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  ai_configured: { type: boolean }
+                  news_api_configured: { type: boolean }
+                  model: { type: string }
+                  storage: { type: string, example: SQLite }
+                required: [ok, ai_configured, news_api_configured, model, storage]
+
+  /api/news:
+    get:
+      summary: Search stories or retrieve top headlines
+      description: Omit q to retrieve top headlines. A non-empty q uses keyword search.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: GNews articles for the requested search or headline feed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  articles:
+                    type: array
+                    items: { $ref: '#/components/schemas/NewsArticle' }
+                  count: { type: integer, minimum: 0 }
+                required: [articles, count]
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/QuotaExceeded' }
+        '502': { $ref: '#/components/responses/UpstreamFailure' }
+        '503': { $ref: '#/components/responses/ConfigurationFailure' }
+
+  /api/analyses:
+    get:
+      summary: List saved analyses
+      description: Uses a stable cursor over creation time and resource ID. Follow next_cursor to retrieve older entries.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+        - name: cursor
+          in: query
+          required: false
+          description: Opaque cursor returned by the previous page.
+          schema: { type: string }
+      responses:
+        '200':
+          description: One page of saved analyses
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AnalysisPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      summary: Analyze and save a story
+      description: Creates an analysis with 201. If that GNews article ID already exists, refreshes it and returns 200.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StoryInput' }
+      responses:
+        '201':
+          description: Analysis created
+          headers:
+            Location:
+              description: URI of the created analysis resource
+              schema: { type: string, example: /api/analyses/42 }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AnalysisResult' }
+        '200':
+          description: Existing analysis refreshed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AnalysisResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '502': { $ref: '#/components/responses/UpstreamFailure' }
+        '503': { $ref: '#/components/responses/ConfigurationFailure' }
+        '500': { $ref: '#/components/responses/InternalFailure' }
+    delete:
+      summary: Clear all saved analyses
+      description: Deletes the whole briefing collection. The app confirms before issuing this request.
+      responses:
+        '200':
+          description: Number of deleted analyses
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted: { type: integer, minimum: 0 }
+                required: [deleted]
+
+  /api/analyses/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1 }
+    get:
+      summary: Retrieve one saved analysis
+      responses:
+        '200':
+          description: Saved analysis
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  analysis: { $ref: '#/components/schemas/Analysis' }
+                required: [analysis]
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      summary: Refresh an existing analysis
+      description: Re-runs the story analysis and replaces the representation at this resource URI. Story IDs must match.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StoryInput' }
+      responses:
+        '200':
+          description: Analysis updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AnalysisResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '502': { $ref: '#/components/responses/UpstreamFailure' }
+        '503': { $ref: '#/components/responses/ConfigurationFailure' }
+        '500': { $ref: '#/components/responses/InternalFailure' }
+    delete:
+      summary: Delete one saved analysis
+      responses:
+        '200':
+          description: One analysis deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted: { type: integer, const: 1 }
+                required: [deleted]
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  schemas:
+    NewsArticle:
+      type: object
+      properties:
+        article_id: { type: string }
+        title: { type: string }
+        source: { type: string }
+        url: { type: string, format: uri }
+        published_at: { type: [string, 'null'], format: date-time }
+        description: { type: string }
+        content: { type: string }
+        image: { type: string, description: HTTPS image URL when supplied; otherwise an empty string }
+      required: [article_id, title, source, url, description, content, image]
+    StoryInput:
+      type: object
+      properties:
+        article_id: { type: string, maxLength: 200 }
+        title: { type: string, maxLength: 500 }
+        source: { type: string, maxLength: 200 }
+        url: { type: string, format: uri }
+        published_at: { type: [string, 'null'] }
+        description: { type: string }
+        content: { type: string, maxLength: 24000 }
+        image: { type: string, description: HTTPS image URL when supplied; otherwise an empty string }
+      required: [article_id, title, source, url]
+    Analysis:
+      type: object
+      properties:
+        id: { type: integer }
+        article_id: { type: string }
+        title: { type: string }
+        source: { type: string }
+        url: { type: string, format: uri }
+        published_at: { type: [string, 'null'] }
+        description: { type: string }
+        image_url: { type: string }
+        summary: { type: string }
+        sentiment: { type: string, enum: [positive, neutral, negative] }
+        sentiment_score: { type: number, minimum: -1, maximum: 1 }
+        rationale: { type: string }
+        analysis_basis:
+          type: string
+          enum: [article_text, partial_article, gnews_content, gnews_preview, gnews_description, rss_excerpt]
+        created_at: { type: string, format: date-time }
+      required: [id, article_id, title, source, url, summary, sentiment, sentiment_score, rationale, analysis_basis, created_at]
+    AnalysisResult:
+      type: object
+      properties:
+        analysis: { $ref: '#/components/schemas/Analysis' }
+        created: { type: boolean }
+      required: [analysis, created]
+    AnalysisPage:
+      type: object
+      properties:
+        analyses:
+          type: array
+          items: { $ref: '#/components/schemas/Analysis' }
+        count: { type: integer, minimum: 0, description: Total saved analysis count }
+        next_cursor: { type: [string, 'null'] }
+      required: [analyses, count, next_cursor]
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+      required: [error]
+  responses:
+    BadRequest:
+      description: Invalid parameters, cursor, or request body
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Analysis resource does not exist
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: Story identifier does not match the target analysis
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    QuotaExceeded:
+      description: GNews daily request quota is exhausted
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    UpstreamFailure:
+      description: News or analysis provider failed
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ConfigurationFailure:
+      description: Required provider key is not configured or provider access was denied
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    InternalFailure:
+      description: Analysis could not be saved
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
