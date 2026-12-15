@@ -23,7 +23,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
-DB_PATH = Path(os.getenv("DATABASE_PATH", str(ROOT / "data" / "signal-desk.sqlite3")))
+DEFAULT_DB_PATH = "/tmp/signal-desk.sqlite3" if os.getenv("VERCEL") else str(ROOT / "data" / "signal-desk.sqlite3")
+DB_PATH = Path(os.getenv("DATABASE_PATH", DEFAULT_DB_PATH))
 HOST = os.getenv("HOST", "127.0.0.1")
 PORT = int(os.getenv("PORT", "8000"))
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-6-luna")
@@ -742,7 +743,7 @@ class AppHandler(BaseHTTPRequestHandler):
 def main():
     global DB_PATH, HOST, PORT, OPENAI_MODEL, OPENAI_BASE_URL
     load_dotenv()
-    DB_PATH = Path(os.getenv("DATABASE_PATH", str(ROOT / "data" / "signal-desk.sqlite3")))
+    DB_PATH = Path(os.getenv("DATABASE_PATH", DEFAULT_DB_PATH))
     HOST = os.getenv("HOST", "127.0.0.1")
     PORT = int(os.getenv("PORT", "8000"))
     OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-6-luna")

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.py" },
+    { "source": "/assets/(.*)", "destination": "/web/$1" },
+    { "source": "/favicon.svg", "destination": "/web/favicon.svg" },
+    { "source": "/", "destination": "/web/index.html" }
+  ]
+}

@@ -2,6 +2,10 @@
 
 A small news intelligence app built for the engineering case study. Search recent coverage, open the publisher's original report, ask OpenAI for a concise summary and sentiment read, then revisit saved analyses in your briefing.
 
+## App preview
+
+![Signal Desk news feed and briefing](docs/signal-desk-homepage.png)
+
 ## Run locally
 
 The app uses Python's standard library and SQLite; there are no Python or JavaScript packages to install.
@@ -27,3 +31,7 @@ All API responses use JSON. Invalid request data and cursors return `400`, missi
 ## Hosting
 
 Run `python3 server.py` with `HOST=0.0.0.0`, set `GNEWS_API_KEY` and `OPENAI_API_KEY`, and expose the configured `PORT`. On a host with ephemeral filesystems, mount persistent storage and set `DATABASE_PATH` to a file on that mounted volume so the SQLite briefing survives restarts. Keep `.env` out of version control.
+
+### Vercel
+
+The repository includes a Vercel Python Function entry point and routes the static interface and `/api/*` requests through it. Import the repository in Vercel and set `GNEWS_API_KEY` and `OPENAI_API_KEY` in the project environment variables. `OPENAI_MODEL` is optional. The default SQLite database is placed in `/tmp`, which Vercel does not preserve between function instances; use an external database before relying on saved briefings in production.
